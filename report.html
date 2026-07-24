@@ -14,7 +14,7 @@
   --accent:#0e7490;
   --accent-soft:#daf1f5;
   --red:#c53030;
-  --mono:'SF Mono','Consolas',monospace;
+  --mono:-apple-system,'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
   --sans:-apple-system,'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
 }
 *{box-sizing:border-box;}
@@ -25,7 +25,7 @@ body{
   color:var(--ink);
   line-height:1.5;
   padding:28px 20px 60px;
-  zoom:1.25;
+  zoom:1.1;
 }
 .wrap{max-width:880px;margin:0 auto;}
 
@@ -140,8 +140,8 @@ body{
 }
 .view-client-name{font-weight:700;font-size:14px;}
 .view-client-tag{font-size:11.5px;color:var(--ink-soft);}
-.view-row{font-size:13px;margin-top:4px;line-height:1.5;}
-.view-row .lbl{color:var(--ink-soft);margin-right:4px;}
+.view-row{font-size:13px;margin-top:10px;line-height:1.6;}
+.view-row .lbl{display:block;color:var(--ink-soft);font-weight:600;font-size:11.5px;margin-bottom:3px;}
 .view-vacation{
   font-size:13px;
   background:var(--bg);
@@ -269,7 +269,7 @@ function openReportView(weekDate){
   const metaHtml = `
     <div class="view-meta">
       <span><b>수행기간</b> ${fmtDateDow(p.start)} ~ ${fmtDateDow(p.end)}</span>
-      ${data.reporter ? `<span><b>보고자</b> ${escapeHtml(data.reporter)}</span>` : ''}
+      <span><b>보고자</b> ${escapeHtml(data.reporter || '이윤지')}</span>
     </div>
   `;
   const vacationHtml = data.vacation && data.vacation.trim()
@@ -283,7 +283,7 @@ function openReportView(weekDate){
             <span class="view-client-name">${escapeHtml(pr.name) || '(고객사명 없음)'}</span>
             <span class="view-client-tag">${escapeHtml(pr.category||'')} · ${escapeHtml(pr.status||'')}${pr.hours ? ` · ${pr.hours}h` : ''}</span>
           </div>
-          ${pr.progress ? `<div class="view-row"><span class="lbl">진행 내용</span>${nl2br(pr.progress)}</div>` : ''}
+          ${pr.progress ? `<div class="view-row"><span class="lbl">금주 수행 내용</span>${nl2br(pr.progress)}</div>` : ''}
           ${pr.note ? `<div class="view-row"><span class="lbl">비고/이슈</span>${nl2br(pr.note)}</div>` : ''}
           ${pr.nextPlan ? `<div class="view-row"><span class="lbl">다음 주 계획</span>${nl2br(pr.nextPlan)}</div>` : ''}
         </div>
