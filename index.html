@@ -36,6 +36,7 @@ body{
   color:var(--ink);
   line-height:1.5;
   padding:28px 20px 60px;
+  zoom:1.25;
 }
 .wrap{max-width:880px;margin:0 auto;}
 
@@ -260,6 +261,41 @@ input:focus, textarea:focus, select:focus{
 }
 .modal h3{margin-top:0;font-size:15px;}
 
+.view-meta{
+  display:flex;
+  gap:16px;
+  flex-wrap:wrap;
+  font-size:12.5px;
+  color:var(--ink-soft);
+  margin-bottom:16px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--line);
+}
+.view-meta b{color:var(--ink);font-weight:600;}
+.view-client{
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:12px 14px;
+  margin-bottom:10px;
+}
+.view-client-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin-bottom:6px;
+}
+.view-client-name{font-weight:700;font-size:14px;}
+.view-client-tag{font-size:11.5px;color:var(--ink-soft);}
+.view-row{font-size:13px;margin-top:4px;line-height:1.5;}
+.view-row .lbl{color:var(--ink-soft);margin-right:4px;}
+.view-vacation{
+  font-size:13px;
+  background:var(--bg);
+  border-radius:6px;
+  padding:10px 12px;
+  margin-bottom:14px;
+}
+
 .hours-total{
   display:flex;
   align-items:baseline;
@@ -288,7 +324,7 @@ input:focus, textarea:focus, select:focus{
   font-size:12.5px;
   font-weight:600;
   color:var(--ink);
-  text-align:right;
+  text-align:left;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
@@ -314,13 +350,6 @@ input:focus, textarea:focus, select:focus{
   color:var(--ink-soft);
 }
 
-body.view-mode .edit-panel{display:none;}
-body.view-mode .masthead h1::after{
-  content:' · 팀장님 공유용 보기';
-  font-size:13px;
-  font-weight:400;
-  color:var(--ink-soft);
-}
 </style>
 </head>
 <body>
@@ -328,10 +357,7 @@ body.view-mode .masthead h1::after{
 
   <div class="masthead">
     <h1>주간보고 관리</h1>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="week-badge" id="weekBadge"></span>
-      <button class="btn" id="viewToggle" type="button">팀장님 공유용 보기</button>
-    </div>
+    <span class="week-badge" id="weekBadge"></span>
   </div>
 
   <div class="panel edit-panel">
@@ -378,6 +404,18 @@ body.view-mode .masthead h1::after{
     <div id="history"><div class="empty">저장된 보고가 없습니다.</div></div>
   </div>
 
+</div>
+
+<div class="modal-bg" id="viewModalBg">
+  <div class="modal">
+    <h3 id="viewModalTitle">주간보고</h3>
+    <div id="viewModalBody"></div>
+    <div class="actions" style="margin-top:16px;">
+      <button class="btn" id="viewCloseBtn" type="button">닫기</button>
+      <button class="btn" id="viewDeleteBtn" type="button" style="color:var(--red);border-color:var(--red);">삭제</button>
+      <button class="btn btn-primary" id="viewEditBtn" type="button">수정하기</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -600,6 +638,18 @@ async function saveReport(){
   }
 }
 
+function getISOWeek(dateStr){
+  const date = new Date(dateStr);
+  date.setHours(0,0,0,0);
+  const day = (date.getDay() + 6) % 7; // Mon=0..Sun=6
+  date.setDate(date.getDate() - day + 3);
+  const firstThursday = new Date(date.getFullYear(), 0, 4);
+  const diff = date - firstThursday;
+  return 1 + Math.round(diff / (7*24*60*60*1000));
+}
+
+let currentReports = [];
+
 async function renderHistory(){
   const wrap = document.getElementById('history');
   let rows;
@@ -614,6 +664,7 @@ async function renderHistory(){
     wrap.innerHTML = `<div class="empty">불러오기 실패: ${escapeHtml(err && err.message ? err.message : String(err))}</div>`;
     return;
   }
+  currentReports = rows;
   wrap.innerHTML = '';
   if(rows.length === 0){
     wrap.innerHTML = '<div class="empty">저장된 보고가 없습니다.</div>';
@@ -623,29 +674,82 @@ async function renderHistory(){
     const data = { weekDate: row.week_date, reporter: row.reporter, vacation: row.vacation, projects: row.projects || [] };
     const div = document.createElement('div');
     div.className = 'history-item';
-    const worstStatus = data.projects && data.projects.some(p=>p.status==='이슈') ? '이슈'
-      : (data.projects && data.projects.some(p=>p.status==='진행중') ? '진행중' : '완료');
     const clientNames = (data.projects||[]).filter(p=>p.name && p.name.trim()).map(p=>p.name).join(', ');
     const totalH = (data.projects||[]).reduce((s,p)=>s+(Number(p.hours)||0),0);
     div.innerHTML = `
       <div class="history-head">
-        <span class="history-week">${fmtDate(data.weekDate)} 주차</span>
-        <span class="badge badge-${worstStatus}">${worstStatus}</span>
+        <span class="history-week">${getISOWeek(data.weekDate)}주차 주간보고</span>
       </div>
       <div class="history-summary">${escapeHtml(clientNames) || '(고객사 없음)'} · 총 ${totalH % 1 === 0 ? totalH : totalH.toFixed(1)}h</div>
     `;
-    div.addEventListener('click', ()=>{
-      loadReportIntoForm(data);
-      showToast('불러왔습니다. 수정 후 다시 저장하세요');
-      window.scrollTo({top:0, behavior:'smooth'});
-    });
+    div.addEventListener('click', ()=>openReportView(data.weekDate));
     wrap.appendChild(div);
   });
 }
 
-document.getElementById('viewToggle').addEventListener('click', ()=>{
-  const on = document.body.classList.toggle('view-mode');
-  document.getElementById('viewToggle').textContent = on ? '편집 화면으로 돌아가기' : '팀장님 공유용 보기';
+function openReportView(weekDate){
+  const row = currentReports.find(r=>r.week_date === weekDate);
+  if(!row) return;
+  const data = { weekDate: row.week_date, reporter: row.reporter, vacation: row.vacation, projects: row.projects || [] };
+  const p = periodOf(data.weekDate);
+  document.getElementById('viewModalTitle').textContent = `${getISOWeek(data.weekDate)}주차 주간보고`;
+  const metaHtml = `
+    <div class="view-meta">
+      <span><b>수행기간</b> ${fmtDateDow(p.start)} ~ ${fmtDateDow(p.end)}</span>
+      ${data.reporter ? `<span><b>보고자</b> ${escapeHtml(data.reporter)}</span>` : ''}
+    </div>
+  `;
+  const vacationHtml = data.vacation && data.vacation.trim()
+    ? `<div class="view-vacation"><b>휴가 일정</b><br>${escapeHtml(data.vacation).replace(/\n/g,'<br>')}</div>`
+    : '';
+  const clientsHtml = (data.projects||[]).length === 0
+    ? '<div class="empty">등록된 고객사가 없습니다.</div>'
+    : data.projects.map(pr=>`
+        <div class="view-client">
+          <div class="view-client-head">
+            <span class="view-client-name">${escapeHtml(pr.name) || '(고객사명 없음)'}</span>
+            <span class="view-client-tag">${escapeHtml(pr.category||'')} · ${escapeHtml(pr.status||'')}${pr.hours ? ` · ${pr.hours}h` : ''}</span>
+          </div>
+          ${pr.progress ? `<div class="view-row"><span class="lbl">진행 내용</span>${escapeHtml(pr.progress)}</div>` : ''}
+          ${pr.note ? `<div class="view-row"><span class="lbl">비고/이슈</span>${escapeHtml(pr.note)}</div>` : ''}
+          ${pr.nextPlan ? `<div class="view-row"><span class="lbl">다음 주 계획</span>${escapeHtml(pr.nextPlan)}</div>` : ''}
+        </div>
+      `).join('');
+  document.getElementById('viewModalBody').innerHTML = metaHtml + vacationHtml + clientsHtml;
+  document.getElementById('viewModalBg').dataset.weekDate = data.weekDate;
+  document.getElementById('viewModalBg').classList.add('show');
+}
+
+function closeReportView(){
+  document.getElementById('viewModalBg').classList.remove('show');
+}
+
+document.getElementById('viewCloseBtn').addEventListener('click', closeReportView);
+
+document.getElementById('viewEditBtn').addEventListener('click', ()=>{
+  const weekDate = document.getElementById('viewModalBg').dataset.weekDate;
+  const row = currentReports.find(r=>r.week_date === weekDate);
+  if(!row) return;
+  loadReportIntoForm({ weekDate: row.week_date, reporter: row.reporter, vacation: row.vacation, projects: row.projects || [] });
+  closeReportView();
+  showToast('불러왔습니다. 수정 후 다시 저장하세요');
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+document.getElementById('viewDeleteBtn').addEventListener('click', async ()=>{
+  const weekDate = document.getElementById('viewModalBg').dataset.weekDate;
+  if(!weekDate) return;
+  if(!window.confirm(`${getISOWeek(weekDate)}주차 주간보고를 삭제할까요? 되돌릴 수 없어요.`)) return;
+  try{
+    const { error } = await sb.from('weekly_reports').delete().eq('week_date', weekDate);
+    if(error) throw error;
+    showToast('삭제했습니다');
+    closeReportView();
+    await renderHistory();
+  }catch(err){
+    console.error(err);
+    showToast('삭제 오류: ' + (err && err.message ? err.message : String(err)));
+  }
 });
 
 document.getElementById('saveBtn').addEventListener('click', saveReport);
