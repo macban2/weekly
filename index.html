@@ -588,6 +588,7 @@ function renderHoursChart(){
 }
 
 function escapeHtml(s){ return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function nl2br(s){ return escapeHtml(s).replace(/\n/g,'<br>'); }
 function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
 
 document.getElementById('addProj').addEventListener('click', ()=>{
@@ -700,7 +701,7 @@ function openReportView(weekDate){
     </div>
   `;
   const vacationHtml = data.vacation && data.vacation.trim()
-    ? `<div class="view-vacation"><b>휴가 일정</b><br>${escapeHtml(data.vacation).replace(/\n/g,'<br>')}</div>`
+    ? `<div class="view-vacation"><b>휴가 일정</b><br>${nl2br(data.vacation)}</div>`
     : '';
   const clientsHtml = (data.projects||[]).length === 0
     ? '<div class="empty">등록된 고객사가 없습니다.</div>'
@@ -710,9 +711,9 @@ function openReportView(weekDate){
             <span class="view-client-name">${escapeHtml(pr.name) || '(고객사명 없음)'}</span>
             <span class="view-client-tag">${escapeHtml(pr.category||'')} · ${escapeHtml(pr.status||'')}${pr.hours ? ` · ${pr.hours}h` : ''}</span>
           </div>
-          ${pr.progress ? `<div class="view-row"><span class="lbl">진행 내용</span>${escapeHtml(pr.progress)}</div>` : ''}
-          ${pr.note ? `<div class="view-row"><span class="lbl">비고/이슈</span>${escapeHtml(pr.note)}</div>` : ''}
-          ${pr.nextPlan ? `<div class="view-row"><span class="lbl">다음 주 계획</span>${escapeHtml(pr.nextPlan)}</div>` : ''}
+          ${pr.progress ? `<div class="view-row"><span class="lbl">진행 내용</span>${nl2br(pr.progress)}</div>` : ''}
+          ${pr.note ? `<div class="view-row"><span class="lbl">비고/이슈</span>${nl2br(pr.note)}</div>` : ''}
+          ${pr.nextPlan ? `<div class="view-row"><span class="lbl">다음 주 계획</span>${nl2br(pr.nextPlan)}</div>` : ''}
         </div>
       `).join('');
   document.getElementById('viewModalBody').innerHTML = metaHtml + vacationHtml + clientsHtml;
